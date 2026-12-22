@@ -17,6 +17,7 @@ import argparse
 import copy
 import json
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -150,7 +151,10 @@ def main() -> None:
     t_data = time.time() - t0
     print(f"dataset ready in {t_data:.0f}s", flush=True)
 
-    for seed in seeds:
+    for n_done, seed in enumerate(seeds):
+        if a.model in MARKETS and n_done == 2:     # memory grows with each run: go on in a fresh process (finished seeds are skipped)
+            sys.stdout.flush()
+            os.execv(sys.executable, [sys.executable] + sys.argv)
         tag = "none" if seed is None else f"{seed:02d}"
         t1 = time.time()
         model = init_instance_by_config(seeded_model_config(task["model"], seed))
