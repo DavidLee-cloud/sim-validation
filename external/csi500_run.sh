@@ -18,7 +18,7 @@ save() {
   cd "$REPO" && git add results/external/csi500_seeds
   git diff --cached --quiet -- results/external/csi500_seeds || git commit -q -m "CSI500 seeds: $(ls "$DST"/*/*.json | wc -l)/100 runs
 
-Co-Authored-By: Claude <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013NpPwcJPKoy2jhifm2HM7R" -- results/external/csi500_seeds
   git push -q origin claude/csi500-seeds || echo "push failed $(date)" >> "$LOG/csi500_status.log"
 }
