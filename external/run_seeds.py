@@ -136,6 +136,8 @@ def main() -> None:
     cfg = YAML(typ="safe", pure=True).load(text)
     qlib.init(**cfg["qlib_init"])
     task = cfg["task"]
+    if a.model in MARKETS and "n_jobs" in task["model"]["kwargs"]:
+        task["model"]["kwargs"]["n_jobs"] = 2          # data-loading workers only (memory); batches and results do not depend on it
     deploys = [(a.model, None)]                        # (output name, epoch to deploy; None = as trained)
     if a.model in VARIANTS:
         base, cls, n_epochs, extra, *kw = VARIANTS[a.model]
