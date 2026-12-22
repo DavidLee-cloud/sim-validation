@@ -152,7 +152,7 @@ def main() -> None:
     print(f"dataset ready in {t_data:.0f}s", flush=True)
 
     for n_done, seed in enumerate(seeds):
-        if a.model in MARKETS and n_done == 2:     # memory grows with each run: go on in a fresh process (finished seeds are skipped)
+        if a.model in MARKETS and n_done == 1:     # memory grows with each run: go on in a fresh process (finished seeds are skipped)
             sys.stdout.flush()
             os.execv(sys.executable, [sys.executable] + sys.argv)
         tag = "none" if seed is None else f"{seed:02d}"
