@@ -33,7 +33,7 @@ Claude-Session: https://claude.ai/code/session_013NpPwcJPKoy2jhifm2HM7R" -- resu
 # one compute thread per network process (3 x 4 threads on 4 cores stalls); MLP needs ~6+ GB, so only LSTM runs beside it
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 ( r lstm 0 19 5; r gru 0 4 5 ) & a=$!
-( sleep 200; r lgb 0 19 4; r mlp 0 19 4
+( sleep 200; r lgb 0 19 3; r mlp 0 19 4
   ( r alstm 0 19 5; r gru 5 9 5 ) & x=$!
   sleep 200; r gru 10 19 5; wait $x ) & b=$!
 c=$b
