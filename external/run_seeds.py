@@ -165,8 +165,15 @@ def main() -> None:
                     model.deploy_epoch(epoch)
                 records = fill_placeholder(copy.deepcopy(task["record"]), {"<MODEL>": model, "<DATASET>": dataset})
                 for r in records:
-                    init_instance_by_config(r, recorder=rec, default_module="qlib.workflow.record_temp",
-                                            try_kwargs={"model": model, "dataset": dataset}).generate()
+                    for attempt in range(5):               # qlib logs metrics asynchronously; a read can hit a half-written file
+                        try:
+                            init_instance_by_config(r, recorder=rec, default_module="qlib.workflow.record_temp",
+                                                    try_kwargs={"model": model, "dataset": dataset}).generate()
+                            break
+                        except ValueError as e:
+                            if "is malformed" not in str(e) or attempt == 4:
+                                raise
+                            time.sleep(3)
                 res = metrics(rec)
                 pred = rec.load_object("pred.pkl")
                 daily = rec.load_object("portfolio_analysis/report_normal_1day.pkl")[["return", "bench", "cost", "turnover"]]

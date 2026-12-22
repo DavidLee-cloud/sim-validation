@@ -22,8 +22,12 @@ Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013NpPwcJPKoy2jhifm2HM7R" -- results/external/csi500_seeds
   git push -q origin claude/csi500-seeds || echo "push failed $(date)" >> "$LOG/csi500_status.log"
 }
-( r lgb 0-19; r mlp 0-19; r gru 10-19 ) & a=$!
-( sleep 150; r lstm 0-19; r gru 0-4 ) & b=$!
-( sleep 300; r alstm 0-19; r gru 5-9 ) & c=$!
+# one compute thread per network process (3 x 4 threads on 4 cores stalls); MLP needs ~6+ GB, so only LSTM runs beside it
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+( r lstm 0-19; r gru 0-4 ) & a=$!
+( sleep 200; r lgb 0-19; r mlp 0-19
+  ( r alstm 0-19; r gru 5-9 ) & x=$!
+  sleep 200; r gru 10-19; wait $x ) & b=$!
+c=$b
 while kill -0 $a 2>/dev/null || kill -0 $b 2>/dev/null || kill -0 $c 2>/dev/null; do sleep 1200; save; done
 save; echo "finished $(date)" >> "$LOG/csi500_status.log"
