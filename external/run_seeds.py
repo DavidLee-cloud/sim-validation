@@ -46,6 +46,12 @@ for _d, _kw in DECOMP.items():
 FB_EARLY_STOP = 1000
 for _v, (_base, *_rest) in VARIANTS.items():
     CONFIGS[_v] = CONFIGS[_base]
+# Second stock pool: same official configs, only the pool and the benchmark index replaced (csi500_<m>).
+MARKETS = {}
+for _m in ("lgb", "mlp", "gru", "lstm", "alstm"):
+    CONFIGS[f"csi500_{_m}"] = CONFIGS[_m]
+    MARKETS[f"csi500_{_m}"] = {"market: &market csi300": "market: &market csi500",
+                               "benchmark: &benchmark SH000300": "benchmark: &benchmark SH000905"}
 RUNS = Path.home() / "ext" / "runs"
 YEARS = (2017, 2018, 2019, 2020)
 
@@ -122,7 +128,12 @@ def main() -> None:
     # parse exactly as qrun does (jinja render + ruamel YAML 1.2): PyYAML reads "lr: 2e-4" as a string
     from qlib.cli.run import render_template
     from ruamel.yaml import YAML
-    cfg = YAML(typ="safe", pure=True).load(render_template(str(CONFIGS[a.model])))
+    text = render_template(str(CONFIGS[a.model]))
+    for old, new in MARKETS.get(a.model, {}).items():
+        if text.count(old) != 1:
+            raise ValueError(f"expected exactly one '{old}' in {CONFIGS[a.model]}")
+        text = text.replace(old, new)
+    cfg = YAML(typ="safe", pure=True).load(text)
     qlib.init(**cfg["qlib_init"])
     task = cfg["task"]
     deploys = [(a.model, None)]                        # (output name, epoch to deploy; None = as trained)
@@ -158,11 +169,15 @@ def main() -> None:
                                             try_kwargs={"model": model, "dataset": dataset}).generate()
                 res = metrics(rec)
                 pred = rec.load_object("pred.pkl")
+                daily = rec.load_object("portfolio_analysis/report_normal_1day.pkl")[["return", "bench", "cost", "turnover"]]
+                daily = daily.assign(ic=rec.load_object("sig_analysis/ic.pkl"), ric=rec.load_object("sig_analysis/ric.pkl"))
+            daily.to_csv(dname / f"seed_{tag}_daily.csv.gz", float_format="%.8g")
             pred.to_pickle(dname / f"seed_{tag}_pred.pkl")
             mcfg = copy.deepcopy(task["model"])
             if epoch is not None:
                 mcfg["deployed_epoch"] = epoch
-            res.update(model=name, seed=seed, config=str(CONFIGS[a.model]), model_cfg=mcfg, dataset_sec=round(t_data, 1),
+            res.update(model=name, seed=seed, config=str(CONFIGS[a.model]), model_cfg=mcfg,
+                       market=cfg["market"], benchmark=cfg["benchmark"], dataset_sec=round(t_data, 1),
                        fit_sec=round(t_fit, 1), total_sec=round(time.time() - t1, 1))
             tmp = dname / f"seed_{tag}.json.tmp"
             tmp.write_text(json.dumps(res, indent=1), encoding="utf-8")
