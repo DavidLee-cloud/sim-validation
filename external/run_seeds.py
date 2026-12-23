@@ -158,6 +158,11 @@ def main() -> None:
         tag = "none" if seed is None else f"{seed:02d}"
         t1 = time.time()
         model = init_instance_by_config(seeded_model_config(task["model"], seed))
+        ckpt = None
+        if a.model in MARKETS and "early_stop" in task["model"]["kwargs"] and "n_jobs" in task["model"]["kwargs"]:
+            import epoch_checkpoint                    # network models: resume at the last finished epoch after a restart
+            ckpt = RUNS / "ckpt" / f"{a.model}_seed_{tag}.pt"
+            print(f"[{a.model} seed {tag}] epochs restored: {epoch_checkpoint.attach(model, ckpt)}", flush=True)
         for i, (name, epoch) in enumerate(deploys):
             dname = RUNS / name
             dname.mkdir(parents=True, exist_ok=True)
@@ -195,6 +200,8 @@ def main() -> None:
             tmp = dname / f"seed_{tag}.json.tmp"
             tmp.write_text(json.dumps(res, indent=1), encoding="utf-8")
             tmp.replace(dname / f"seed_{tag}.json")
+            if ckpt is not None:
+                ckpt.unlink(missing_ok=True)
             print(f"[{name} seed {tag}] IC={res['IC']:.4f} RankIC={res['Rank IC']:.4f} "
                   f"exc_w_cost={res['ann_excess_w_cost']:.4f} IR={res['ir_w_cost']:.3f} sec={res['total_sec']}", flush=True)
 
