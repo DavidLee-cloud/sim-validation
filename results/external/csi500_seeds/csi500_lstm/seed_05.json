@@ -1,0 +1,67 @@
+{
+ "IC": 0.043018074207710436,
+ "ICIR": 0.40900709013874936,
+ "Rank IC": 0.054433554369956234,
+ "Rank ICIR": 0.5659879883009947,
+ "ann_excess_wo_cost": 0.10597663744253101,
+ "ir_wo_cost": 1.6423552897815359,
+ "ann_excess_w_cost": 0.06833310425251328,
+ "ir_w_cost": 1.0583873527045637,
+ "mdd_w_cost": -0.09639622915800401,
+ "years": {
+  "2017": {
+   "IC": 0.06514667272054304,
+   "Rank IC": 0.07871375398274542,
+   "ann_excess_w_cost": 0.11938213294423772,
+   "ann_excess_wo_cost": 0.15591124683512045,
+   "n_days": 244
+  },
+  "2018": {
+   "IC": 0.040858683751444934,
+   "Rank IC": 0.04173538059741458,
+   "ann_excess_w_cost": 0.04578192196550353,
+   "ann_excess_wo_cost": 0.0864607811663099,
+   "n_days": 243
+  },
+  "2019": {
+   "IC": 0.03052500287614571,
+   "Rank IC": 0.04174887580477588,
+   "ann_excess_w_cost": 0.0130730349087537,
+   "ann_excess_wo_cost": 0.04917641675769958,
+   "n_days": 244
+  },
+  "2020": {
+   "IC": 0.029705103026628012,
+   "Rank IC": 0.05599280476578147,
+   "ann_excess_w_cost": 0.1148147557870843,
+   "ann_excess_wo_cost": 0.15181636765987933,
+   "n_days": 140
+  }
+ },
+ "model": "csi500_lstm",
+ "seed": 5,
+ "config": "/root/ext/qlib/examples/benchmarks/LSTM/workflow_config_lstm_Alpha158.yaml",
+ "model_cfg": {
+  "class": "LSTM",
+  "module_path": "qlib.contrib.model.pytorch_lstm_ts",
+  "kwargs": {
+   "d_feat": 20,
+   "hidden_size": 64,
+   "num_layers": 2,
+   "dropout": 0.0,
+   "n_epochs": 200,
+   "lr": 0.001,
+   "early_stop": 10,
+   "batch_size": 800,
+   "metric": "loss",
+   "loss": "mse",
+   "n_jobs": 2,
+   "GPU": 0
+  }
+ },
+ "market": "csi500",
+ "benchmark": "SH000905",
+ "dataset_sec": 164.1,
+ "fit_sec": 2929.6,
+ "total_sec": 3004.6
+}
