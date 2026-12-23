@@ -107,6 +107,25 @@ def metrics(rec) -> dict:
     return json.loads(json.dumps(out, default=float))
 
 
+def claim_seed(model: str, seeds: list):
+    """(seed, open lock file) of the first seed no other process is training, or (None, None). Two lanes may be given
+    the same seeds; the lock goes away with this process (exit, kill or execv), so a crashed seed can be claimed again."""
+    import fcntl
+    locks = RUNS / "locks"
+    locks.mkdir(parents=True, exist_ok=True)
+    for seed in seeds:
+        fh = open(locks / f"{model}_seed_{seed:02d}.lock", "w")
+        try:
+            fcntl.lockf(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            fh.close()
+            continue
+        if not (RUNS / model / f"seed_{seed:02d}.json").exists():     # may have been finished since the list was made
+            return seed, fh
+        fh.close()
+    return None, None
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=sorted(CONFIGS), required=True)
@@ -120,6 +139,12 @@ def main() -> None:
     if not seeds:
         print("all seeds done")
         return
+    if a.model in MARKETS:                           # one claimed seed per process, then a fresh process for the next
+        seed, _lock = claim_seed(a.model, seeds)
+        if seed is None:
+            print("remaining seeds are being trained by another process")
+            return
+        seeds = [seed]
     os.chdir(RUNS)                                   # mlruns/ goes to ~/ext/runs, outside the repo
 
     import qlib
@@ -151,10 +176,7 @@ def main() -> None:
     t_data = time.time() - t0
     print(f"dataset ready in {t_data:.0f}s", flush=True)
 
-    for n_done, seed in enumerate(seeds):
-        if a.model in MARKETS and n_done == 1:     # memory grows with each run: go on in a fresh process (finished seeds are skipped)
-            sys.stdout.flush()
-            os.execv(sys.executable, [sys.executable] + sys.argv)
+    for seed in seeds:
         tag = "none" if seed is None else f"{seed:02d}"
         t1 = time.time()
         model = init_instance_by_config(seeded_model_config(task["model"], seed))
@@ -204,6 +226,9 @@ def main() -> None:
                 ckpt.unlink(missing_ok=True)
             print(f"[{name} seed {tag}] IC={res['IC']:.4f} RankIC={res['Rank IC']:.4f} "
                   f"exc_w_cost={res['ann_excess_w_cost']:.4f} IR={res['ir_w_cost']:.3f} sec={res['total_sec']}", flush=True)
+    if a.model in MARKETS:                           # memory grows with each run: go on in a fresh process (finished seeds are skipped)
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable] + sys.argv)
 
 
 if __name__ == "__main__":
